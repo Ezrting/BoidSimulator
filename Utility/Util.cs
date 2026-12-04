@@ -86,6 +86,7 @@ namespace Boid_Simulator.Utility
                     DeferredList.Add(item);
                 }
             }
+    
             public static void ApplyDeferred()
             {
                 lock (_lock)
@@ -101,19 +102,31 @@ namespace Boid_Simulator.Utility
                         }
                       
                     }
-                    foreach (var ListToAddTo in ToRemove)
+                    foreach (var ListToRemoveFrom in ToRemove)
                     {
-                        //ListToAddTo is the type KeyValuePair<IList<T>, List<T>>.
+                        //ListToRemoveFrom is the type KeyValuePair<IList<T>, List<T>>.
                         //A KeyValuePair is simply a pair that represents a key and a value of a single dictionary item.
-                        var target = ListToAddTo.Key;
-                        foreach (var ItemToAdd in ListToAddTo.Value)
+                        var target = ListToRemoveFrom.Key;
+                        foreach (var ItemToRemove in ListToRemoveFrom.Value)
                         {
-                            target.Add(ItemToAdd);
+                            target.Remove(ItemToRemove);
                         }
                     }
                     ToAdd.Clear();
                     ToRemove.Clear();
                 }
+            }
+        }
+        private static readonly List<Action> DeferredUpdates = new();
+        public static void RegisterDeferredType<Type>()
+        {
+            DeferredUpdates.Add(DeferredCollectionManager<Type>.ApplyDeferred);
+        }
+        public static void ApplyAllDeferred()
+        {
+            foreach (Action action in DeferredUpdates)
+            {
+                action();
             }
         }
         public static (List<string> Contents, float[] LineLengths) SplitTextIntoRows(SpriteFont font, string text, float FontSize, float BoxWidth)

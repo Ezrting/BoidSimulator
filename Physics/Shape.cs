@@ -20,8 +20,8 @@ namespace Boid_Simulator
         public Color DrawColour = Color.FloralWhite;
         public float Transparency = 0f;
         public bool IsPhysical { get; set; }
-        public Entity? Owner;
-        public Vector2[] FormData = new Vector2[] { new Vector2(-0.5f, -0.5f), new Vector2(0.5f, -0.5f), new Vector2(0, 1f) };
+        public Entity Owner;
+
 
         public Shape(Line[] lines)
         {
@@ -48,7 +48,18 @@ namespace Boid_Simulator
         }
         public static bool PointInShape(Vector2 Point, Shape ShapeToCheck)
         {
-            return false;
+            if (ShapeToCheck == null) return false;
+            int IntersectionsCount = 0;
+            foreach (Line line in ShapeToCheck.Lines)
+            {
+                Line.FindIntersection(line, new Line(Point, Point + new Vector2(10000, 0)), out Vector2? Intersection); // Find intersects with this horizontal line pointing forward
+                if (Intersection != null)
+                {
+                    IntersectionsCount++;
+                }
+            }
+            //Odd number of intersections means point in inside shape, even means outside.
+            return IntersectionsCount % 2 == 1;
         }
         public void CreateLines(Vector2[] Positions)
         {
@@ -72,24 +83,39 @@ namespace Boid_Simulator
             return false;
         }
     }
-    public class ShapeLayout() //Holds a list of 1 to-be-shape.
+    public class ShapeScaffold //Holds a list of 1 to-be-shape.
     {
         public Vector2[] Composition = new Vector2[] { new Vector2(-0.5f, -0.5f), new Vector2(0.5f, -0.5f), new Vector2(0, 1f) };
         public Color ShapeColour = Color.Blue;
+        public bool IsPrimary = false;
         //한국어를 말하지 않아요...
+        public ShapeScaffold(Vector2[] composition)
+        {
+            this.Composition = new Vector2[] { new Vector2(-0.5f, -0.5f), new Vector2(0.5f, -0.5f), new Vector2(0, 1f) };
+        }
+        
     }
 
+    public class ShapeLayout //This is a dictionary that holds a list of ShapeLayout().
+    {
+        public ShapeScaffold[] ShapeContents;
+
+
+         
+    }
     public static class ShapeLayoutData //This is a dictionary that holds a list of ShapeLayout().
     {
-        public static Dictionary<string, ShapeLayout> LayoutDictionary = new()
+        public static Dictionary<string, ShapeLayout> Data = new()
         {
-            ["Basic Boid"] = new()
+            ["Basic Boid"] = new ShapeLayout()
             {
-                Composition = new Vector2[] { new Vector2(-0.5f, -0.5f), new Vector2(0.5f, -0.5f), new Vector2(0, 1f) }
+                ShapeContents = new[]
+                {
+                    new ShapeScaffold( new Vector2[] { new Vector2(-0.5f, -0.5f), new Vector2(0.5f, -0.5f), new Vector2(0, 1f) } ){IsPrimary = true},
+                }
             }
         };
 
 
-         
     }
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+﻿using Boid_Simulator.Utility;
+using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,6 +18,7 @@ namespace Boid_Simulator.GUI
         {
             StartingPosition = startingPosition;
             this.Name = name;
+            GeneralUtil.DeferredCollectionManager<UIList>.BookAdd(ListOfUILists, this);
         }
     }
 }

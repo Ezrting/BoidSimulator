@@ -37,7 +37,7 @@ namespace Boid_Simulator.Graphics
                 if (tb.BoxTransparency < 1)
                 {
                     Vector2[] PositionList = { new Vector2(0, 0), new Vector2(tb.MaxBoxDimensions.X, 0), new Vector2(tb.MaxBoxDimensions.X, MaxHeight), new Vector2(0, MaxHeight) };
-                    for(int i = 0; i < PositionList.Length; i++){ PositionList[i] += Position; }
+                    for (int i = 0; i < PositionList.Length; i++) { PositionList[i] += Position; }
                     tb.BoxShape = tb.BoxShape != null ? tb.BoxShape : new();
                     tb.BoxShape.CreateLines(PositionList);
                 }
@@ -50,9 +50,13 @@ namespace Boid_Simulator.Graphics
                 for (int i = 0; i < TextLines.Count; i++)
                 {
                     string textline = TextLines[i];
-                    if(tb.BoxShape != null) DrawShapes(new[] { tb.BoxShape }, false);
+                    if (tb.BoxShape != null) DrawShapes(new[] { tb.BoxShape }, false);
                     _spriteBatch.DrawString(TextFont, textline, Position + new Vector2(0, i * tb.FontSize), Color.White);
                 }
+            }
+            else
+            {
+                DrawShapes(new[] { element.BoxShape }, false);
             }
         } 
         public static void Init(GraphicsDeviceManager _graphics, GraphicsDevice graphicsDevice)
@@ -91,7 +95,7 @@ namespace Boid_Simulator.Graphics
                     //Debug.WriteLine("ERROR");
                 }
             }
-            Debug.WriteLine($" A whitelisted Shapes: {WhitelistedArray.Length}" + ", " + $" Whole shapes: {UnfilteredShapeList.Count}");
+           // Debug.WriteLine($" A whitelisted Shapes: {WhitelistedArray.Length}" + ", " + $" Whole shapes: {UnfilteredShapeList.Count}");
             return WhitelistedArray;
         }
         public static VisualisedLine[] AcquireVisualisedLines()
@@ -214,16 +218,34 @@ namespace Boid_Simulator.Graphics
             int GraphicsWidth = _graphicsDevice.Viewport.Width;
 
             Vector2 CameraPos = GameIns.CameraPos;
-            foreach (var pass in _basicEffect.CurrentTechnique.Passes)
+            foreach (var pass in _basicEffect.CurrentTechnique.Passes) //A pass is an application of a set of vertices' shader.
             {
                 pass.Apply();
             }
+            //Very first thing to draw: The background. It sits behind everything
+            //Create black screen background(UIElements will be drawn on top of this)
+            Frame BackgroundShape = new Frame("BackgroundShape", Vector2.Zero);
+            if (BackgroundShape.BoxShape == null)
+            {
+                BackgroundShape.BoxShape = new(new Vector2[] { new Vector2(0, 0), new Vector2(GraphicsWidth, 0), new Vector2(GraphicsWidth, GraphicsHeight), new Vector2(0, GraphicsHeight) });
+                BackgroundShape.BoxColour = Color.Red;
+                BackgroundShape.BoxShape.IsPhysical = false;
+                BackgroundShape.BoxShape.Transparency = 0.5f;
+                BackgroundShape.LayerIndex = -1000;
+            }
+            UIElement.ListOfUIElements.Remove(BackgroundShape);
+            DrawShapes(new Shape[]{BackgroundShape.BoxShape }, false);
+
             Shape[] ShapesToDraw = AcquireShapes(X=> X.IsPhysical == true);
             VisualisedLine[] VisualisedLinesToDraw = AcquireVisualisedLines();
             _basicEffect.CurrentTechnique.Passes[0].Apply();
             _graphicsDevice.RasterizerState = RasterizerState.CullNone; // to prevent clockwise triangles from being invisible
             _graphicsDevice.BlendState = BlendState.AlphaBlend;
              DrawShapes(ShapesToDraw, true);
+
+
+
+
             //Fill in shape
             foreach (VisualisedLine vl in VisualisedLinesToDraw)
             {
@@ -285,9 +307,12 @@ namespace Boid_Simulator.Graphics
             }
             SpriteBatch.Begin();
             //Draw TextBoxes
-            foreach (UIElement element in UIElement.ListOfUIElements)
+            List<UIElement> RearrangedList = new(UIElement.ListOfUIElements);
+            RearrangedList.Sort((x, y) => y.LayerIndex.CompareTo(x.LayerIndex)); //higher values come first
+            foreach (UIElement element in RearrangedList)
             {
-                if (UIList.ListOfUILists.Any(x => x.Contents.Any(a => (a.Name == element.Name))) == false) // If could not find name
+               
+                if (UIList.ListOfUILists.Any(x => x.Contents.Any(a => (a.Name == element.Name))) == false) // If the element isnt in a list
                 {
                     DrawUIElement(SpriteBatch, element, element.ScreenPosition);
                 }
@@ -296,9 +321,11 @@ namespace Boid_Simulator.Graphics
             foreach (UIList list in UIList.ListOfUILists)
             {
                 Vector2 Position = list.StartingPosition;
-                for (int i = 0; i < list.Contents.Count; i++)
+                List<UIElement> RearrangedLocalList = new(list.Contents);
+                RearrangedLocalList.Sort((x,y) => y.LayerIndex.CompareTo(x.LayerIndex)); //higher values come first
+                for (int i = 0; i < RearrangedLocalList.Count; i++)
                 {
-                    UIElement element = list.Contents[i];
+                    UIElement element = RearrangedLocalList[i];
                     Vector2 PositionOffset = new(0, i * 10);
                     DrawUIElement(SpriteBatch, element, Position + PositionOffset);
                    // SpriteBatch.DrawString(GraphicalFonts.FontDictionary["Montserrat"], textBox.Text, textBox.ScreenPosition + ScreenOffset, Color.White);

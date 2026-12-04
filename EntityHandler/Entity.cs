@@ -44,11 +44,11 @@ namespace Boid_Simulator.EntityHandler
         public float Speed;
        
         public Shape PrimaryShape;
-        public Shape[] ShapeComp;
+        public List<Shape> ShapeComp;
         List <VisualisedLine> ViewLinesToDestroy = new();
-        public Entity(string id, Vector2 origin, float sideLength, Shape[] shapeComp, Shape _shape = null)
+        public Entity(string id, Vector2 origin, float sideLength, List<Shape> shapeComp, Shape _shape = null)
         {
-            if (shapeComp.Length == 0) { throw new Exception("At least one shape is needed in the composition"); }
+            if (shapeComp.Count == 0) { throw new Exception("At least one shape is needed in the composition"); }
             SideLength = sideLength;
             Origin = origin;
             this.PrimaryShape = _shape ?? shapeComp[0];
@@ -68,33 +68,52 @@ namespace Boid_Simulator.EntityHandler
         }
         public void AdjustBoidGeometry()
         {
-            Shape ShapeToCreate = PrimaryShape;
-            Vector2[] PositionList = ShapeLayoutData.LayoutDictionary["Basic Boid"].Composition;
-            Random random = new Random();
-            for (int i = 0; i < PositionList.Length; i++)
+            
+            ShapeScaffold[] LayoutData = ShapeLayoutData.Data["Basic Boid"].ShapeContents;
+            for (int a = 0; a < LayoutData.Length; a++)
             {
-                PositionList[i] = new Vector2((float)ShapeToCreate.FormData[i].X * SideLength, (float)ShapeToCreate.FormData[i].Y * SideLength);
+                if (ShapeComp.Count <= a)
+                {
+                    ShapeComp.Add(new());
+                }
+                if (ShapeComp[a] == null)
+                {
+                    ShapeComp[a] = new();
+                }
+                Shape ShapeToCreate = ShapeComp[a]; //The shape that will have this positions is assumed to share the same order as the form data.
+                //If the entity goes an entire transformation, this will change, but it's better than creating more shapes.
+
+                Vector2[] FormData = LayoutData[a].Composition; //Vector2 shape data
+
+                Vector2[] PositionList = new Vector2[FormData.Length];
+                Random random = new Random();
+                for (int i = 0; i < PositionList.Length; i++)
+                {
+                    PositionList[i] = new Vector2((float)FormData[i].X * SideLength, (float)FormData[i].Y * SideLength);
+                }
+                float cos = (float)Math.Cos(Orientation);
+                float sin = (float)Math.Sin(Orientation);
+                Origin += new Vector2(0.0f, 0);
+                //Move in direction Boid is facing
+                for (int i = 0; i < PositionList.Length; i++)
+                {
+                    Vector2 Pivot = PositionList[i] - new Vector2(0, 0); // Negate the point minus the point you are turning around. Although note in this case PositionList[i] is relative to the centre right now, which
+                                                                         //means the pivot is (0,0). This does make things easier but is important to keep in mind.
+                    PositionList[i] = new Vector2(cos * Pivot.X - sin * Pivot.Y, sin * Pivot.X + cos * Pivot.Y);
+                    //I used AI, but turns out this is the rotation matrix
+                }
+                for (int i = 0; i < PositionList.Length; i++)
+                {
+                    PositionList[i] += Origin;
+                }
+                if (ShapeToCreate != null)
+                {
+                    ShapeToCreate.IsPhysical = true;
+                    ShapeToCreate.CreateLines(PositionList);
+                }
             }
-            float cos = (float)Math.Cos(Orientation);
-            float sin = (float)Math.Sin(Orientation);
-            Origin += new Vector2(0.0f, 0);
-            //Move in direction Boid is facing
-            for (int i = 0; i < PositionList.Length; i++)
-            {
-                Vector2 Pivot = PositionList[i] - new Vector2(0, 0); // Negate the point minus the point you are turning around. Although note in this case PositionList[i] is relative to the centre right now, which
-                                                                     //means the pivot is (0,0). This does make things easier but is important to keep in mind.
-                PositionList[i] = new Vector2(cos * Pivot.X - sin * Pivot.Y, sin * Pivot.X + cos * Pivot.Y);
-                //I used AI, but turns out this is the rotation matrix
-            }
-            for (int i = 0; i < PositionList.Length; i++)
-            {
-                PositionList[i] += Origin;
-            }
-            if (ShapeToCreate != null)
-            {
-                ShapeToCreate.IsPhysical = true;
-                ShapeToCreate.CreateLines(PositionList);
-            }
+            
+           
         }
         public void CreateViewLines(float AngleGap, float LineCount, float LineLength)
         {

@@ -37,6 +37,9 @@ namespace Boid_Simulator
         protected override void Initialize()
         {
             // TODO: Add your initialization logic here
+            //Initialise types that will be part of the defer system
+            GeneralUtil.RegisterDeferredType <UIElement> ();
+            GeneralUtil.RegisterDeferredType <UIList> ();
             Visualiser.Init(_graphics, GraphicsDevice);
             base.Initialize();
             Initialised = true;
@@ -111,7 +114,8 @@ namespace Boid_Simulator
 
             // TODO: Add your update logic here
             EntityFunctions.Update(gameTime);
-            GeneralUtil.DeferredCollectionManager<UIElement>.ApplyDeferred();
+
+            GeneralUtil.ApplyAllDeferred();
             Player.Update(gameTime, GameClient);
             base.Update(gameTime);
         }
